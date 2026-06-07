@@ -1,0 +1,126 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: retail-app
+
+resources:
+  - deploy.yaml
+  - ingress.yaml
+
+patches:
+  # 1. Assassinate the In-Cluster Databases
+  - target: { kind: StatefulSet, name: catalog-mysql }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata: { name: catalog-mysql }
+  - target: { kind: Service, name: catalog-mysql }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: catalog-mysql }
+  - target: { kind: StatefulSet, name: orders-postgresql }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: StatefulSet
+      metadata: { name: orders-postgresql }
+  - target: { kind: Service, name: orders-postgresql }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: orders-postgresql }
+  - target: { kind: Deployment, name: carts-dynamodb }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: carts-dynamodb }
+  - target: { kind: Service, name: carts-dynamodb }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: carts-dynamodb }
+
+  # 2. Inject EVERYTHING directly into the Deployments
+  - target: { kind: Deployment, name: ui }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: ui }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: ui
+                resources:
+                  requests: { cpu: "10m", memory: "32Mi" }
+                  
+  - target: { kind: Deployment, name: catalog }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: catalog }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: catalog
+                resources:
+                  requests: { cpu: "10m", memory: "32Mi" }
+                env:
+                  - name: DB_USER
+                    value: "dbadmin"
+                  - name: DB_PASSWORD
+                    value: "QjSEvZdh?jYiJ2U_"
+                  - name: DB_ENDPOINT
+                    value: "bedrock-catalog-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:3306"
+                  - name: DB_READ_ENDPOINT
+                    value: "bedrock-catalog-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:3306"
+                    
+  - target: { kind: Deployment, name: orders }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: orders }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: orders
+                resources:
+                  requests: { cpu: "10m", memory: "64Mi" }
+                env:
+                  - name: SPRING_PROFILES_ACTIVE
+                    value: "postgresql,rabbitmq"
+                  - name: SPRING_DATASOURCE_USERNAME
+                    value: "dbadmin"
+                  - name: SPRING_DATASOURCE_PASSWORD
+                    value: "#]_{e%{Axjwf41Q!"
+                  - name: SPRING_DATASOURCE_URL
+                    value: "jdbc:postgresql://bedrock-orders-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:5432/orders"
+                  - name: SPRING_DATASOURCE_READER_URL
+                    value: "jdbc:postgresql://bedrock-orders-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:5432/orders"
+                  - name: SPRING_DATASOURCE_WRITER_URL
+                    value: "jdbc:postgresql://bedrock-orders-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:5432/orders"
+                    
+  - target: { kind: Deployment, name: carts }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: carts }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: carts
+                env:
+                  - name: SPRING_PROFILES_ACTIVE
+                    value: "dynamodb"
+                  - name: DYNAMODB_TABLE_NAME
+                    value: "bedrock-carts"
+                  - name: AWS_REGION
+                    value: "us-east-1"

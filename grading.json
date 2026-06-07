@@ -1,0 +1,52 @@
+{
+  "assets_bucket_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "bedrock-assets-alt-soe-025-5089"
+  },
+  "aws_lbc_role_arn": {
+    "sensitive": false,
+    "type": "string",
+    "value": "arn:aws:iam::778015578223:role/AmazonEKSLoadBalancerControllerRole"
+  },
+  "cluster_endpoint": {
+    "sensitive": false,
+    "type": "string",
+    "value": "https://AE6444C09DE1D2EA7D7B777AC3C398FC.gr7.us-east-1.eks.amazonaws.com"
+  },
+  "cluster_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "project-bedrock-cluster"
+  },
+  "grader_access_key": {
+    "sensitive": true,
+    "type": "string",
+    "value": "AKIA3KJKXTBXV2ODAZWI"
+  },
+  "grader_password": {
+    "sensitive": true,
+    "type": "string",
+    "value": "|3*^F!tmfmh^6[CW=R\u0026h"
+  },
+  "grader_secret_key": {
+    "sensitive": true,
+    "type": "string",
+    "value": "XR+yyQQ7lr2cXqHElBdl6wl9rLfxE6mk7SQZLB99"
+  },
+  "grader_username": {
+    "sensitive": false,
+    "type": "string",
+    "value": "bedrock-dev-view"
+  },
+  "region": {
+    "sensitive": false,
+    "type": "string",
+    "value": "us-east-1"
+  },
+  "vpc_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "vpc-058a097ddd82ed48e"
+  }
+}
