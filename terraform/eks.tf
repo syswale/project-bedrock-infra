@@ -84,7 +84,7 @@ resource "aws_iam_role_policy_attachment" "eks_cloudwatch_policy" {
 # The EKS Managed Node Group
 resource "aws_eks_node_group" "main" {
   cluster_name    = aws_eks_cluster.main.name
-  node_group_name = "bedrock-node-group-v2"
+  node_group_name = "bedrock-node-group-v3"
   node_role_arn   = aws_iam_role.eks_node_role.arn
   
   # Deploying nodes into Private Subnets for security
