@@ -25,12 +25,13 @@ jobs:
         uses: hashicorp/setup-terraform@v2
 
       - name: Terraform Init
+        working-directory: ./terraform
         run: terraform init
 
       - name: Terraform Plan
-        if: github.event_name == 'pull_request'
-        run: terraform plan -no-color
+        working-directory: ./terraform
+        run: terraform plan
 
       - name: Terraform Apply
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: ./terraform
         run: terraform apply -auto-approve
