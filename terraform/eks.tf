@@ -90,11 +90,11 @@ resource "aws_eks_node_group" "main" {
   # Deploying nodes into Private Subnets for security
   subnet_ids      = [aws_subnet.private_1.id, aws_subnet.private_2.id]
 
-  instance_types = ["t3.small"]
+  instance_types = ["t3.medium"]
 
   scaling_config {
-    desired_size = 4
-    max_size     = 5
+    desired_size = 2
+    max_size     = 3
     min_size     = 1
   }
 
