@@ -1,0 +1,14 @@
+# 1. Ingress Configuration
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: a82c510f5c5d642daace323ab4b48635-911b671d550cae27.elb.us-east-1.amazonaws.com
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+
+# 2. Serverless Extension
+config:
+  awsRegion: us-east-1
+  s3BucketName: bedrock-assets-alt-soe-025-5089
