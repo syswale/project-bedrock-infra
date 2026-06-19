@@ -41,6 +41,10 @@ resource "aws_eks_cluster" "main" {
   enabled_cluster_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
 
   depends_on = [aws_iam_role_policy_attachment.eks_cluster_policy]
+
+  tags = {
+    Project = "karatu-2025-capstone"
+  }
 }
 
 # IAM Role for the EKS Worker Nodes
@@ -81,20 +85,46 @@ resource "aws_iam_role_policy_attachment" "eks_cloudwatch_policy" {
   role       = aws_iam_role.eks_node_role.name
 }
 
+# Allow nodes to read secrets from Secrets Manager
+resource "aws_iam_policy" "node_secrets_access" {
+  name = "bedrock-node-secrets-access"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+      ]
+      Resource = [
+        aws_secretsmanager_secret.mysql_creds.arn,
+        aws_secretsmanager_secret.postgres_creds.arn
+      ]
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "node_secrets_access" {
+  role       = aws_iam_role.eks_node_role.name
+  policy_arn = aws_iam_policy.node_secrets_access.arn
+}
+
 # The EKS Managed Node Group
 resource "aws_eks_node_group" "main" {
   cluster_name    = aws_eks_cluster.main.name
   node_group_name = "bedrock-node-group-v3"
   node_role_arn   = aws_iam_role.eks_node_role.arn
-  
-  # Deploying nodes into Private Subnets for security
-  subnet_ids      = [aws_subnet.private_1.id, aws_subnet.private_2.id]
 
-  instance_types = ["t3.micro"]
+  # Deploying nodes into Private Subnets for security
+  subnet_ids = [aws_subnet.private_1.id, aws_subnet.private_2.id]
+
+  # CHANGED: t3.micro -> t3.small for stability (2GB RAM vs 1GB)
+  instance_types = ["t3.small"]
 
   scaling_config {
-    desired_size = 3
-    max_size     = 4
+    desired_size = 2
+    max_size     = 3
     min_size     = 1
   }
 
@@ -102,6 +132,10 @@ resource "aws_eks_node_group" "main" {
     aws_iam_role_policy_attachment.eks_worker_node_policy,
     aws_iam_role_policy_attachment.eks_cni_policy,
     aws_iam_role_policy_attachment.eks_container_registry_policy,
+    aws_iam_role_policy_attachment.node_secrets_access,
   ]
-}
 
+  tags = {
+    Project = "karatu-2025-capstone"
+  }
+}

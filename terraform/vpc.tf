@@ -3,7 +3,10 @@ resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
   enable_dns_support   = true
-  tags = { Name = "project-bedrock-vpc" }
+  tags = {
+    Name    = "project-bedrock-vpc"
+    Project = "karatu-2025-capstone"
+  }
 }
 
 # 2. Public Subnets
@@ -15,6 +18,7 @@ resource "aws_subnet" "public_1" {
   tags = {
     Name                     = "bedrock-public-1a"
     "kubernetes.io/role/elb" = "1"
+    Project                  = "karatu-2025-capstone"
   }
 }
 
@@ -26,6 +30,7 @@ resource "aws_subnet" "public_2" {
   tags = {
     Name                     = "bedrock-public-1b"
     "kubernetes.io/role/elb" = "1"
+    Project                  = "karatu-2025-capstone"
   }
 }
 
@@ -37,6 +42,7 @@ resource "aws_subnet" "private_1" {
   tags = {
     Name                              = "bedrock-private-1a"
     "kubernetes.io/role/internal-elb" = "1"
+    Project                           = "karatu-2025-capstone"
   }
 }
 
@@ -47,24 +53,35 @@ resource "aws_subnet" "private_2" {
   tags = {
     Name                              = "bedrock-private-1b"
     "kubernetes.io/role/internal-elb" = "1"
+    Project                           = "karatu-2025-capstone"
   }
 }
 
 # 4. Internet Gateway & NAT Gateway
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.main.id
-  tags = { Name = "bedrock-igw" }
+  tags = {
+    Name    = "bedrock-igw"
+    Project = "karatu-2025-capstone"
+  }
 }
 
 resource "aws_eip" "nat_eip" {
   domain = "vpc"
+  tags = {
+    Name    = "bedrock-nat-eip"
+    Project = "karatu-2025-capstone"
+  }
 }
 
 resource "aws_nat_gateway" "nat" {
   allocation_id = aws_eip.nat_eip.id
   subnet_id     = aws_subnet.public_1.id
-  tags          = { Name = "bedrock-nat" }
-  depends_on    = [aws_internet_gateway.igw]
+  tags = {
+    Name    = "bedrock-nat"
+    Project = "karatu-2025-capstone"
+  }
+  depends_on = [aws_internet_gateway.igw]
 }
 
 # 5. Route Tables
@@ -74,7 +91,10 @@ resource "aws_route_table" "public" {
     cidr_block = "0.0.0.0/0"
     gateway_id = aws_internet_gateway.igw.id
   }
-  tags = { Name = "bedrock-public-rt" }
+  tags = {
+    Name    = "bedrock-public-rt"
+    Project = "karatu-2025-capstone"
+  }
 }
 
 resource "aws_route_table" "private" {
@@ -83,7 +103,10 @@ resource "aws_route_table" "private" {
     cidr_block     = "0.0.0.0/0"
     nat_gateway_id = aws_nat_gateway.nat.id
   }
-  tags = { Name = "bedrock-private-rt" }
+  tags = {
+    Name    = "bedrock-private-rt"
+    Project = "karatu-2025-capstone"
+  }
 }
 
 # 6. Route Table Associations

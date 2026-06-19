@@ -145,15 +145,6 @@ patches:
                   - name: AWS_REGION
                     value: "us-east-1"
 
-  # 3. Change UI Service from LoadBalancer to ClusterIP (ALB Ingress will route traffic)
-  - target: { kind: Service, name: ui }
-    patch: |-
-      apiVersion: v1
-      kind: Service
-      metadata: { name: ui }
-      spec:
-        type: ClusterIP
-
   - target: { kind: Deployment, name: checkout }
     patch: |-
       apiVersion: apps/v1
@@ -166,3 +157,12 @@ patches:
               - name: checkout
                 resources:
                   requests: { cpu: "30m", memory: "128Mi" }
+
+  # 3. Change UI Service from LoadBalancer to ClusterIP (ALB Ingress will route traffic)
+  - target: { kind: Service, name: ui }
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata: { name: ui }
+      spec:
+        type: ClusterIP
