@@ -5,9 +5,10 @@ namespace: retail-app
 resources:
   - deploy.yaml
   - ingress.yaml
+  - secrets.yaml
 
 patches:
-  # 1. Assassinate the In-Cluster Databases
+  # 1. Delete in-cluster databases
   - target: { kind: StatefulSet, name: catalog-mysql }
     patch: |-
       $patch: delete
@@ -45,7 +46,7 @@ patches:
       kind: Service
       metadata: { name: carts-dynamodb }
 
-  # 2. Inject EVERYTHING directly into the Deployments
+  # 2. Update deployments to reference secrets from Secrets Manager (NO HARDCODED VALUES)
   - target: { kind: Deployment, name: ui }
     patch: |-
       apiVersion: apps/v1
@@ -57,8 +58,8 @@ patches:
             containers:
               - name: ui
                 resources:
-                  requests: { cpu: "10m", memory: "32Mi" }
-                  
+                  requests: { cpu: "30m", memory: "64Mi" }
+
   - target: { kind: Deployment, name: catalog }
     patch: |-
       apiVersion: apps/v1
@@ -70,17 +71,29 @@ patches:
             containers:
               - name: catalog
                 resources:
-                  requests: { cpu: "10m", memory: "32Mi" }
+                  requests: { cpu: "50m", memory: "128Mi" }
                 env:
-                  - name: DB_USER
-                    value: "dbadmin"
-                  - name: DB_PASSWORD
-                    value: "QjSEvZdh?jYiJ2U_"
-                  - name: DB_ENDPOINT
-                    value: "bedrock-catalog-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:3306"
-                  - name: DB_READ_ENDPOINT
-                    value: "bedrock-catalog-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:3306"
-                    
+                  - name: RETAIL_CATALOG_PERSISTENCE_USER
+                    valueFrom:
+                      secretKeyRef:
+                        name: mysql-credentials
+                        key: username
+                  - name: RETAIL_CATALOG_PERSISTENCE_PASSWORD
+                    valueFrom:
+                      secretKeyRef:
+                        name: mysql-credentials
+                        key: password
+                  - name: RETAIL_CATALOG_PERSISTENCE_ENDPOINT
+                    valueFrom:
+                      secretKeyRef:
+                        name: mysql-credentials
+                        key: endpoint
+                  - name: RETAIL_CATALOG_PERSISTENCE_PORT
+                    valueFrom:
+                      secretKeyRef:
+                        name: mysql-credentials
+                        key: port
+                        
   - target: { kind: Deployment, name: orders }
     patch: |-
       apiVersion: apps/v1
@@ -92,21 +105,26 @@ patches:
             containers:
               - name: orders
                 resources:
-                  requests: { cpu: "10m", memory: "64Mi" }
+                  requests: { cpu: "50m", memory: "128Mi" }
                 env:
                   - name: SPRING_PROFILES_ACTIVE
                     value: "postgresql,rabbitmq"
                   - name: SPRING_DATASOURCE_USERNAME
-                    value: "dbadmin"
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-credentials
+                        key: username
                   - name: SPRING_DATASOURCE_PASSWORD
-                    value: "#]_{e%{Axjwf41Q!"
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-credentials
+                        key: password
                   - name: SPRING_DATASOURCE_URL
-                    value: "jdbc:postgresql://bedrock-orders-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:5432/orders"
-                  - name: SPRING_DATASOURCE_READER_URL
-                    value: "jdbc:postgresql://bedrock-orders-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:5432/orders"
-                  - name: SPRING_DATASOURCE_WRITER_URL
-                    value: "jdbc:postgresql://bedrock-orders-db.ca7oa66qg0m5.us-east-1.rds.amazonaws.com:5432/orders"
-                    
+                    valueFrom:
+                      secretKeyRef:
+                        name: postgres-credentials
+                        key: jdbc_url
+                        
   - target: { kind: Deployment, name: carts }
     patch: |-
       apiVersion: apps/v1
@@ -117,6 +135,8 @@ patches:
           spec:
             containers:
               - name: carts
+                resources:
+                  requests: { cpu: "50m", memory: "128Mi" }
                 env:
                   - name: SPRING_PROFILES_ACTIVE
                     value: "dynamodb"
@@ -124,3 +144,25 @@ patches:
                     value: "bedrock-carts"
                   - name: AWS_REGION
                     value: "us-east-1"
+
+  # 3. Change UI Service from LoadBalancer to ClusterIP (ALB Ingress will route traffic)
+  - target: { kind: Service, name: ui }
+    patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata: { name: ui }
+      spec:
+        type: ClusterIP
+
+  - target: { kind: Deployment, name: checkout }
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: checkout }
+      spec:
+        template:
+          spec:
+            containers:
+              - name: checkout
+                resources:
+                  requests: { cpu: "30m", memory: "128Mi" }
